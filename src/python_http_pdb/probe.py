@@ -9,13 +9,17 @@ import requests
 class HttpIo(TextIO):
     def __init__(self, addr: str) -> None:
         self._addr = addr
-        self._session_id = requests.post(f"{self._addr}/session").text
         self._send_buf = []
         self._recv_buf = ""
 
+        resp = requests.post(f"{self._addr}/session")
+        resp.raise_for_status()
+        self._session_id = resp.text
+
     def close(self) -> None:
         if self._session_id is not None:
-            requests.delete(f"{self._addr}/session/{self._session_id}")
+            resp = requests.delete(f"{self._addr}/session/{self._session_id}")
+            resp.raise_for_status()
             self._session_id = None
 
     def write(self, s: AnyStr) -> int:
@@ -25,12 +29,18 @@ class HttpIo(TextIO):
 
     def flush(self) -> None:
         assert self._session_id is not None, "session closed"
-        self._recv_buf += requests.post(
+        resp = requests.post(
             f"{self._addr}/session/{self._session_id}", data="".join(self._send_buf)
-        ).text
+        )
+        resp.raise_for_status()
         self._send_buf = []
 
     def readline(self, limit: int = -1) -> str:
+        if len(self._recv_buf) == 0:
+            resp = requests.get(f"{self._addr}/session/{self._session_id}")
+            resp.raise_for_status()
+            self._recv_buf = resp.text
+
         idx_newline = self._recv_buf.find("\n")
 
         if idx_newline == -1:

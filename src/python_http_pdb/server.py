@@ -6,6 +6,20 @@ _session = None
 
 
 class Handler(BaseHTTPRequestHandler):
+    def do_GET(self) -> None:
+        global _session
+
+        if self.path.startswith("/session/"):
+            provided_session = self.path.removeprefix("/session/")
+            if provided_session == _session:
+                resp = input("> ")
+                self.send_response(200)
+                self.end_headers()
+                self.wfile.write(resp.encode("utf-8"))
+                return
+
+        self.send_error(404)
+
     def do_POST(self) -> None:
         global _session
 
@@ -25,10 +39,8 @@ class Handler(BaseHTTPRequestHandler):
             if provided_session == _session:
                 if length := self.headers.get("content-length"):
                     print(self.rfile.read(int(length)).decode("utf-8"))
-                resp = input("> ")
                 self.send_response(200)
                 self.end_headers()
-                self.wfile.write(resp.encode("utf-8"))
                 return
 
         self.send_error(404)
