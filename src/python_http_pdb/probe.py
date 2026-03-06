@@ -22,6 +22,12 @@ class HttpIo(TextIO):
             resp.raise_for_status()
             self._session_id = None
 
+    def fileno(self) -> int:
+        raise OSError("no fileno")
+
+    def isatty(self) -> bool:
+        return True
+
     def write(self, s: AnyStr) -> int:
         assert isinstance(s, str)
         self._send_buf.append(s)
@@ -59,7 +65,16 @@ class HttpIo(TextIO):
 class HttpPdb(Pdb):
     def __init__(self, addr: str) -> None:
         self.io = HttpIo(addr)
-        super().__init__(completekey="tab", stdin=self.io, stdout=self.io)
+        super().__init__(
+            backend="monitoring",
+            completekey="tab",
+            colorize=True,
+            mode="cli",
+            nosigint=True,
+            readrc=False,
+            stdin=self.io,
+            stdout=self.io,
+        )
 
     def __enter__(self) -> Self:
         return self
