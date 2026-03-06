@@ -55,3 +55,11 @@ fix-lock:
 
 # fix issues
 fix: fix-lock fix-lint fix-fmt
+
+# run test probe
+run-test-probe $HTTP_PDB_ADDR="http://localhost:8080" $HTTP_PDB_CONTINUE_AFTER_QUIT="true" $PYTHONBREAKPOINT="python_http_pdb.probe.set_trace":
+    uv run test/guest.py
+
+# run test server
+run-test-server:
+    uv run pdb-server
