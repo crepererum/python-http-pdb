@@ -1,3 +1,4 @@
+from bdb import BdbQuit
 import os
 from pdb import Pdb
 from typing import Self, TextIO, AnyStr
@@ -88,7 +89,31 @@ class HttpPdb(Pdb):
         self.io.close()
 
 
-def set_trace() -> None:
-    addr = os.environ.get("HTTP_PDB_ADDR", "http://127.0.0.1:8080")
-    with HttpPdb(addr) as pdb:
-        pdb.set_trace()
+def _parse_bool(s: str) -> bool:
+    s_lower = s.lower()
+    if s_lower in ("1", "t", "true", "y", "yes"):
+        return True
+    elif s_lower in ("0", "f", "false", "n", "no"):
+        return False
+    else:
+        raise ValueError(f"invalid boolean: `{s}`")
+
+
+def set_trace(addr: str | None = None, continue_after_quit: bool | None = None) -> None:
+    if addr is None:
+        try:
+            addr = os.environ["HTTP_PDB_ADDR"]
+        except KeyError:
+            raise ValueError("require addr to connect to")
+
+    if continue_after_quit is None:
+        continue_after_quit = _parse_bool(
+            os.environ.get("HTTP_PDB_CONTINUE_AFTER_QUIT", "false")
+        )
+
+    try:
+        with HttpPdb(addr=addr) as pdb:
+            pdb.set_trace()
+    except BdbQuit:
+        if not continue_after_quit:
+            raise
